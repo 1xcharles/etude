@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma liste de tâches</title>
+
+<!-- ===== PARTIE 1 : L'APPARENCE (le CSS) ===== -->
+<style>
+  /* Les couleurs sont rangées ici. Change une valeur et tout change. */
+  :root {
+    --fond: #eef2f7;
+    --carte: #ffffff;
+    --texte: #1b2433;
+    --accent: #c62828;      /* la couleur du bouton (rouge) */
+    --fait: #8a94a6;        /* la couleur d'une tâche terminée */
+    --bord: #d5dce8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #121722;
+      --carte: #1b2230;
+      --texte: #e8edf5;
+      --accent: #e04545;
+      --fait: #7b869a;
+      --bord: #2d364a;
+      color-scheme: dark;
+    }
+  }
+
+  body {
+    margin: 0;
+    padding: 24px 16px;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  main { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 1.8rem; margin: 0 0 4px; }
+  #compteur { margin: 0 0 20px; color: var(--fait); font-family: system-ui, sans-serif; font-size: .95rem; }
+
+  .saisie { display: flex; gap: 8px; margin-bottom: 16px; }
+  input[type="text"] {
+    flex: 1; min-width: 0; padding: 12px; font-size: 1rem;
+    border: 1px solid var(--bord); border-radius: 8px;
+    background: var(--carte); color: var(--texte);
+  }
+  button {
+    padding: 12px 16px; font-size: 1rem; cursor: pointer;
+    border: 0; border-radius: 8px;
+    background: var(--accent); color: #fff;
+  }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px; margin-bottom: 8px;
+    background: var(--carte); border: 1px solid var(--bord); border-radius: 8px;
+  }
+  li span { flex: 1; cursor: pointer; }
+  li.fait span { color: var(--fait); text-decoration: line-through; }
+  li button { padding: 6px 10px; background: transparent; color: var(--fait); border: 1px solid var(--bord); }
+  #vide { color: var(--fait); font-family: system-ui, sans-serif; }
+</style>
+</head>
+
+<!-- ===== PARTIE 2 : LE CONTENU (le HTML) ===== -->
+<body>
+<main>
+  <h1>Ma liste de tâches</h1>
+  <p id="compteur"></p>
+
+  <div class="saisie">
+    <input type="text" id="champ" placeholder="Que dois-tu faire ?">
+    <button id="ajouter">Ajouter</button>
+  </div>
+
+  <ul id="liste"></ul>
+  <p id="vide">Aucune tâche pour le moment. Ajoute la première.</p>
+</main>
+
+<!-- ===== PARTIE 3 : LE COMPORTEMENT (le JavaScript) ===== -->
+<script>
+  // La liste des tâches. Chaque tâche a un texte et un état "fait" (vrai ou faux).
+  let taches = [];
+
+  // On récupère les éléments de la page pour pouvoir les modifier.
+  const champ = document.getElementById("champ");
+  const liste = document.getElementById("liste");
+  const compteur = document.getElementById("compteur");
+  const vide = document.getElementById("vide");
+
+  // Charger les tâches sauvegardées dans le navigateur (si elles existent).
+  try {
+    taches = JSON.parse(localStorage.getItem("taches")) || [];
+  } catch (e) {
+    taches = [];
+  }
+
+  // Sauvegarder les tâches pour les retrouver à la prochaine visite.
+  function sauvegarder() {
+    try {
+      localStorage.setItem("taches", JSON.stringify(taches));
+    } catch (e) {}
+  }
+
+  // Redessiner toute la liste à l'écran.
+  function afficher() {
+    liste.innerHTML = "";
+
+    taches.forEach(function (tache, position) {
+      const ligne = document.createElement("li");
+      if (tache.fait) ligne.className = "fait";
+
+      const texte = document.createElement("span");
+      texte.textContent = tache.texte;
+      // Toucher le texte : marquer la tâche comme faite (ou pas).
+      texte.addEventListener("click", function () {
+        tache.fait = !tache.fait;
+        sauvegarder();
+        afficher();
+      });
+
+      const supprimer = document.createElement("button");
+      supprimer.textContent = "Supprimer";
+      // Toucher "Supprimer" : retirer la tâche de la liste.
+      supprimer.addEventListener("click", function () {
+        taches.splice(position, 1);
+        sauvegarder();
+        afficher();
+      });
+
+      ligne.appendChild(texte);
+      ligne.appendChild(supprimer);
+      liste.appendChild(ligne);
+    });
+
+    const restantes = taches.filter(function (t) { return !t.fait; }).length;
+    compteur.textContent = restantes + " tâche(s) à faire";
+    vide.style.display = taches.length === 0 ? "block" : "none";
+  }
+
+  // Ajouter une nouvelle tâche.
+  function ajouter() {
+    const texte = champ.value.trim();
+    if (texte === "") return;          // on n'ajoute pas une tâche vide
+    taches.push({ texte: texte, fait: false });
+    champ.value = "";
+    sauvegarder();
+    afficher();
+  }
+
+  document.getElementById("ajouter").addEventListener("click", ajouter);
+  // La touche Entrée ajoute aussi la tâche.
+  champ.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") ajouter();
+  });
+
+  afficher();
+</script>
+</body>
+</html>
